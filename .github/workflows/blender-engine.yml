@@ -1,0 +1,36 @@
+name: Instalar y probar Blender
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/blender-engine.yml'
+      - 'scripts/blender_probe.py'
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Blender y FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+          blender --version
+          ffmpeg -version
+      - name: Render de prueba CPU
+        run: |
+          mkdir -p out
+          blender -b --python-exit-code 1 --python scripts/blender_probe.py
+      - name: Verificar imagen
+        run: |
+          test -s out/blender-probe.png
+          ffprobe -v error -show_entries stream=width,height -of json out/blender-probe.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender-engine-preview
+          path: out/blender-probe.png
+          if-no-files-found: error
+          retention-days: 7
