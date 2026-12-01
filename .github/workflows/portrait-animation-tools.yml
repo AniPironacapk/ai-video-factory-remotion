@@ -1,0 +1,38 @@
+name: Preparar animación facial y mejora visual
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/portrait-animation-tools.yml']
+jobs:
+  portrait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Descargar LivePortrait
+        run: |
+          git clone --depth=1 https://github.com/KwaiVGI/LivePortrait.git /tmp/LivePortrait
+          cd /tmp/LivePortrait
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+          pip install huggingface_hub
+          hf download KwaiVGI/LivePortrait --local-dir pretrained_weights
+          test -s inference.py
+          python inference.py --help
+  enhancement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descargar Real-ESRGAN CPU Vulkan
+        run: |
+          curl -fL --retry 3 https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip -o /tmp/esrgan.zip
+          unzip -q /tmp/esrgan.zip -d /tmp/esrgan
+          find /tmp/esrgan -type f
+          test -n "$(find /tmp/esrgan -name '*.param' -print -quit)"
+      - name: Descargar pesos GFPGAN
+        run: |
+          curl -fL --retry 3 https://github.com/TencentARC/GFPGAN/releases/download/v1.3.0/GFPGANv1.4.pth -o /tmp/GFPGANv1.4.pth
+          test -s /tmp/GFPGANv1.4.pth
