@@ -1,0 +1,39 @@
+name: Instalar SDXL y probar calidad visual
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sdxl-quality.yml']
+jobs:
+  sdxl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar motor SDXL
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install diffusers transformers accelerate safetensors pillow huggingface_hub
+      - name: Descargar modelo oficial
+        run: |
+          hf download stabilityai/stable-diffusion-xl-base-1.0 --local-dir /tmp/sdxl --include '*.json' '*.txt' '*.fp16.safetensors'
+      - name: Generar retrato de prueba
+        run: |
+          mkdir -p out
+          python - <<'PY'
+          import torch
+          from diffusers import StableDiffusionXLPipeline
+          p=StableDiffusionXLPipeline.from_pretrained('/tmp/sdxl',variant='fp16',torch_dtype=torch.float32,local_files_only=True)
+          p.enable_attention_slicing()
+          p.enable_vae_tiling()
+          im=p(prompt='Professional natural light portrait photograph of a kind elderly Mexican woman, warm genuine smile, silver braided hair, natural skin texture, clean bright cream farmhouse interior, soft daylight, eye level, realistic anatomy, cinematic photography',negative_prompt='horror, sinister, creepy, dark shadows, distorted eyes, deformed face, wax figure, cartoon, text, watermark',width=576,height=1024,num_inference_steps=20,guidance_scale=5.5,generator=torch.Generator().manual_seed(73)).images[0]
+          im.save('out/sdxl-portrait.png')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdxl-quality-test
+          path: out/
