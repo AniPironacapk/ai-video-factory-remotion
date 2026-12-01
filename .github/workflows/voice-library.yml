@@ -1,0 +1,29 @@
+name: Instalar biblioteca de voces
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/voice-library.yml']
+  workflow_dispatch:
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Instalar Piper y voces
+        run: |
+          pip install piper-tts==1.3.0
+          mkdir -p voices samples
+          for voice in es_MX-ald-medium es_MX-claude-high es_ES-davefx-medium es_ES-sharvard-medium; do
+            python -m piper.download_voices --data-dir voices "$voice"
+            printf '%s\n' 'No pierdas la esperanza. Dios siempre está contigo.' | python -m piper --model "voices/$voice.onnx" --output_file "samples/$voice.wav"
+            test -s "samples/$voice.wav"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pruebas-voces
+          path: samples/
