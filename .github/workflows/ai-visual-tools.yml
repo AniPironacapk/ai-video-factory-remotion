@@ -1,0 +1,68 @@
+name: Instalar herramientas visuales IA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ai-visual-tools.yml']
+  workflow_dispatch:
+jobs:
+  comfy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar ComfyUI y PyTorch CPU
+        run: |
+          git clone --depth=1 https://github.com/Comfy-Org/ComfyUI.git /tmp/ComfyUI
+          python -m venv /tmp/comfy-venv
+          source /tmp/comfy-venv/bin/activate
+          pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -r /tmp/ComfyUI/requirements.txt
+      - name: Instalar extensiones de identidad, pose y movimiento
+        run: |
+          source /tmp/comfy-venv/bin/activate
+          cd /tmp/ComfyUI/custom_nodes
+          git clone --depth=1 https://github.com/cubiq/ComfyUI_IPAdapter_plus.git
+          git clone --depth=1 https://github.com/Kosinkadink/ComfyUI-AnimateDiff-Evolved.git
+          git clone --depth=1 https://github.com/Fannovel16/comfyui_controlnet_aux.git
+          for d in ComfyUI_IPAdapter_plus ComfyUI-AnimateDiff-Evolved comfyui_controlnet_aux; do
+            if [ -f "$d/requirements.txt" ]; then pip install -r "$d/requirements.txt"; fi
+          done
+      - name: Probar servidor local
+        run: |
+          source /tmp/comfy-venv/bin/activate
+          cd /tmp/ComfyUI
+          python main.py --cpu --listen 127.0.0.1 --port 8188 >/tmp/comfy.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/comfy.log' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8188/object_info -o /tmp/nodes.json; then break; fi
+            sleep 3
+          done
+          python -c 'import json; d=json.load(open("/tmp/nodes.json")); assert "IPAdapter" in d; assert any("AnimateDiff" in n for n in d); assert "OpenposePreprocessor" in d; print(len(d), "nodes")'
+  lipsync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Instalar Rhubarb
+        run: |
+          curl -fL --retry 3 https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.13.0/Rhubarb-Lip-Sync-1.13.0-Linux.zip -o /tmp/rhubarb.zip
+          unzip -q /tmp/rhubarb.zip -d /tmp/rhubarb
+          bin=$(find /tmp/rhubarb -type f -name rhubarb -print -quit)
+          chmod +x "$bin"
+          "$bin" --version
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng
+          espeak-ng -v es -w /tmp/dialogue.wav 'Dios siempre está contigo.'
+          "$bin" -r phonetic -f json -o /tmp/mouth.json /tmp/dialogue.wav
+          test -s /tmp/mouth.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lipsync-test
+          path: /tmp/mouth.json
