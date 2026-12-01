@@ -5,9 +5,11 @@ import {ThreeCanvas} from '@remotion/three';
 import * as THREE from 'three';
 import request from '../video-request.json';
 
-type ActorProps = {x: number; shirt: string; skin: string; hair: string; frame: number; active: boolean};
-const Actor: React.FC<ActorProps> = ({x, shirt, skin, hair, frame, active}) => {
+type ActorProps = {x: number; shirt: string; skin: string; hair: string; frame: number; active: boolean; emotion: 'sad' | 'angry' | 'hopeful'};
+const Actor: React.FC<ActorProps> = ({x, shirt, skin, hair, frame, active, emotion}) => {
   const sway = Math.sin(frame / 13 + x) * 0.035;
+  const blink = Math.abs((frame + (x<0?0:37)) % 113 - 56) < 2 ? 0.12 : 1;
+  const brow = emotion === 'angry' ? 0.28 : emotion === 'sad' ? -0.24 : 0.02;
   const talk = active ? Math.abs(Math.sin(frame * 0.62)) * 0.11 : 0.02;
   return (
     <group position={[x, -0.95 + Math.sin(frame / 17 + x) * 0.025, 1]} rotation={[0, x < 0 ? 0.14 : -0.14, sway]}>
@@ -18,7 +20,14 @@ const Actor: React.FC<ActorProps> = ({x, shirt, skin, hair, frame, active}) => {
       <mesh position={[0.34, -0.57, 0]} rotation={[0,0,0.3-Math.sin(frame/12)*0.06]} castShadow><capsuleGeometry args={[0.075, 0.55, 6, 12]}/><meshStandardMaterial color={skin}/></mesh>
       <mesh position={[0, 0.3, 0]} castShadow><sphereGeometry args={[0.43, 32, 24]}/><meshStandardMaterial color={skin} roughness={0.95}/></mesh>
       <mesh position={[0, 0.57, -0.04]} scale={[1.06,0.48,1.03]} castShadow><sphereGeometry args={[0.43, 24, 16]}/><meshStandardMaterial color={hair}/></mesh>
-      {[-0.15,0.15].map((dx)=><mesh key={dx} position={[dx,0.36,0.398]}><sphereGeometry args={[0.035,12,12]}/><meshBasicMaterial color="#202132"/></mesh>)}
+      {[-0.15,0.15].map((dx)=><group key={dx} position={[dx,0.36,0.398]}>
+        <mesh scale={[1,blink,0.45]}><sphereGeometry args={[0.064,16,12]}/><meshStandardMaterial color="#fff3e5"/></mesh>
+        <mesh position={[0,0,0.025]} scale={[1,blink,0.5]}><sphereGeometry args={[0.031,16,12]}/><meshStandardMaterial color="#50392e"/></mesh>
+        <mesh position={[0,0,0.04]} scale={[1,blink,0.4]}><sphereGeometry args={[0.017,12,8]}/><meshBasicMaterial color="#17151a"/></mesh>
+        <mesh position={[0,0.105,-0.012]} rotation={[0,0,Math.sign(dx)*brow]}><capsuleGeometry args={[0.014,0.09,4,8]}/><meshStandardMaterial color={hair}/></mesh>
+      </group>)}
+      <mesh position={[0,0.255,0.407]} scale={[0.75,1.15,1]}><sphereGeometry args={[0.065,16,12]}/><meshStandardMaterial color={skin}/></mesh>
+      {[-1,1].map(side=><mesh key={side} position={[side*0.414,0.29,0]} scale={[0.6,1,0.7]}><sphereGeometry args={[0.09,16,12]}/><meshStandardMaterial color={skin}/></mesh>)}
       <mesh position={[0,0.13,0.42]} scale={[0.11,talk+0.035,0.02]}><sphereGeometry args={[1,12,12]}/><meshBasicMaterial color="#733e4c"/></mesh>
     </group>
   );
@@ -40,9 +49,9 @@ const Stage: React.FC<{frame:number; index:number}> = ({frame,index}) => {
         </mesh>
       ))}
       <mesh position={[2.6,2.6,-8]}><sphereGeometry args={[1.3,32,24]}/><meshBasicMaterial color={warm ? '#ffd18a' : '#94b7e4'}/></mesh>
-      <group position={[Math.sin(frame/80)*0.06,0,0]}>
-        <Actor x={-0.85} shirt="#a575b4" skin="#dbab87" hair="#342d44" frame={frame} active={index!==1}/>
-        <Actor x={0.85} shirt="#497f9e" skin="#bd8869" hair="#302b35" frame={frame} active={index===1}/>
+      <group position={[Math.sin(frame/80)*0.06,0,Math.sin(frame/180)*0.22]}>
+        <Actor x={-0.85} shirt="#a575b4" skin="#dbab87" hair="#342d44" frame={frame} active={index!==1} emotion={index===2?'hopeful':'sad'}/>
+        <Actor x={0.85} shirt="#497f9e" skin="#bd8869" hair="#302b35" frame={frame} active={index===1} emotion={index===0?'angry':index===1?'sad':'hopeful'}/>
       </group>
     </ThreeCanvas>
   );
