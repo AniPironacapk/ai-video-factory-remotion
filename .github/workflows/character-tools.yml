@@ -1,0 +1,31 @@
+name: Instalar herramientas de personajes 3D
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/character-tools.yml']
+  workflow_dispatch:
+jobs:
+  characters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Instalar Blender y MakeHuman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender makehuman
+          blender --version
+          dpkg -s makehuman
+      - name: Verificar recursos humanos y esqueletos
+        run: |
+          dpkg -L makehuman | head -100
+          find /usr/share/makehuman* -type f \( -name '*.obj' -o -name '*.mhskel' \) -print > /tmp/character-assets.txt
+          test -s /tmp/character-assets.txt
+      - name: Probar esqueleto Blender
+        run: |
+          blender -b --python-expr "import bpy; bpy.ops.object.armature_add(); assert bpy.context.object.type == 'ARMATURE'; print('Armature OK')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventario-personajes
+          path: /tmp/character-assets.txt
