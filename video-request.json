@@ -1,20 +1,20 @@
 {
-  "project": "AI VIDEO FACTORY",
-  "title": "Todavía estás a tiempo",
-  "subtitle": "Una reflexión sobre la vida, la esperanza y volver a empezar",
-  "accent": "#f59e0b",
+  "project": "Reflexiones con Anita",
+  "title": "El cumpleaños que rompió un corazón",
+  "subtitle": "Una madre, una puerta cerrada y un arrepentimiento que llegó tarde",
+  "accent": "#d97706",
   "scenes": [
     {
-      "title": "¿Y si estás a un paso de cambiar tu vida?",
-      "subtitle": "A veces quieres rendirte… justo antes de descubrir tu fuerza."
+      "title": "«¡No vuelvas a mi casa!»",
+      "subtitle": "Bajo la lluvia, una madre solo quería abrazar a su hijo en su cumpleaños."
     },
     {
-      "title": "No confundas una pausa con el final.",
-      "subtitle": "Has sobrevivido a días que pensaste que no podrías superar."
+      "title": "«Ella vendió todo por ti»",
+      "subtitle": "El jardinero revela el sacrificio que hizo para que su hijo pudiera salir adelante."
     },
     {
-      "title": "Tu historia todavía no termina.",
-      "subtitle": "Respira. Sigue adelante. Lo mejor aún puede estar por llegar. ❤️"
+      "title": "«Mamá, perdóname...»",
+      "subtitle": "Cuando él corre a buscarla, encuentra su bufanda en el hospital. ¿Llegará a tiempo?"
     }
   ]
 }
