@@ -1,0 +1,31 @@
+name: Verificar herramientas Remotion
+on:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - '.github/workflows/remotion-tools.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Instalar módulos
+        run: npm install --no-audit --no-fund
+      - name: Comprobar versiones Remotion
+        run: |
+          npm ls --depth=0
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json")); const names=Object.keys(p.dependencies).filter(n=>n==="remotion"||n.startsWith("@remotion/")); const versions=names.map(n=>JSON.parse(fs.readFileSync("node_modules/"+n+"/package.json")).version); console.log(names.map((n,i)=>n+" "+versions[i]).join("\n")); if(new Set(versions).size!==1) throw Error("Versiones Remotion incompatibles");'
+      - name: Preparar navegador
+        run: npx remotion browser ensure
+      - name: Verificar TypeScript
+        run: npm run check:types
+      - name: Verificar composiciones
+        run: npm run compositions
