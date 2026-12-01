@@ -1,4 +1,5 @@
 import bpy
+from pathlib import Path
 from mathutils import Vector
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -27,5 +28,5 @@ for name,loc,power,color,size in [('Key',(-3,-2,4),700,(1,.75,.5),3),('Fill',(3,
     bpy.ops.object.light_add(type='AREA',location=loc); o=bpy.context.object; o.name=name; o.data.energy=power; o.data.color=color; o.data.shape='DISK'; o.data.size=size; aim(o,(0,2,1))
 bpy.ops.object.camera_add(location=(3,-6,2.5)); cam=bpy.context.object; aim(cam,(0,2,1.4)); cam.data.lens=42; s.camera=cam
 s.render.image_settings.file_format='PNG'
-s.render.filepath='//../out/blender-probe.png'
+s.render.filepath=str(Path('out/blender-probe.png').resolve())
 bpy.ops.render.render(write_still=True)
