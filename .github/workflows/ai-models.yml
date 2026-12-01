@@ -1,0 +1,30 @@
+name: Instalar modelos visuales IA
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/install-ai-models.sh
+      - .github/workflows/ai-models.yml
+  workflow_dispatch:
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: models
+        with:
+          path: /tmp/ComfyUI/models
+          key: visual-models-sd15-${{ hashFiles('scripts/install-ai-models.sh') }}
+      - name: Descargar modelos
+        if: steps.models.outputs.cache-hit != 'true'
+        run: bash scripts/install-ai-models.sh
+      - name: Verificar archivos
+        run: |
+          find /tmp/ComfyUI/models -type f -printf '%s %p\n'
+          test "$(find /tmp/ComfyUI/models -type f -size +10M | wc -l)" -eq 5
+      - name: Completar Canvas Design
+        run: bash scripts/install-canvas-design.sh
